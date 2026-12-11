@@ -1,0 +1,8 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: product-release-plugin
+spec:
+  type: website
+  lifecycle: experimental
+  owner: team-b
