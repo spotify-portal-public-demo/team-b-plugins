@@ -12,6 +12,7 @@ import {
 } from '@backstage/ui';
 import { getReleaseData } from '../mockData';
 import { computeVerdict } from '../verdict';
+import { BuildStatus } from '../types';
 
 type Tone = 'success' | 'warning' | 'danger';
 
@@ -32,7 +33,13 @@ const Row = ({
   </Flex>
 );
 
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+const Section = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) => (
   <Card>
     <CardHeader>
       <Text as="h3" variant="title-x-small" weight="bold">
@@ -46,6 +53,12 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
     </CardBody>
   </Card>
 );
+
+const buildTone: Record<BuildStatus, Tone> = {
+  passed: 'success',
+  failed: 'danger',
+  running: 'warning',
+};
 
 const verdictCopy = {
   go: { status: 'success', title: 'Go: ready to release' },
@@ -68,12 +81,20 @@ export const ReadinessTab = () => {
           status={copy.status}
           icon
           title={`${copy.title} (${data.currentVersion} → ${data.nextVersion})`}
-          description={reasons.length ? reasons.join(' · ') : 'All signals green.'}
+          description={
+            reasons.length ? reasons.join(' · ') : 'All signals green.'
+          }
         />
         <Grid.Root columns={{ initial: '1', md: '2' }} gap="4">
           <Section title="Release candidate">
-            <Row label="Version" value={`${data.currentVersion} → ${data.nextVersion}`} />
-            <Row label="PRs since last release" value={data.prsSinceLastRelease} />
+            <Row
+              label="Version"
+              value={`${data.currentVersion} → ${data.nextVersion}`}
+            />
+            <Row
+              label="PRs since last release"
+              value={data.prsSinceLastRelease}
+            />
             <Row
               label="Unmerged release PRs"
               value={data.unmergedReleasePrs}
@@ -91,13 +112,7 @@ export const ReadinessTab = () => {
             <Row
               label="Latest build"
               value={`${pipeline.buildStatus} · ${pipeline.buildAgo}`}
-              tone={
-                pipeline.buildStatus === 'passed'
-                  ? 'success'
-                  : pipeline.buildStatus === 'failed'
-                  ? 'danger'
-                  : 'warning'
-              }
+              tone={buildTone[pipeline.buildStatus]}
             />
             <Row
               label="Test pass rate"
@@ -131,7 +146,9 @@ export const ReadinessTab = () => {
               label="Change freeze"
               value={
                 ops.freeze
-                  ? `${ops.freeze.active ? 'Active' : 'Upcoming'}: ${ops.freeze.window}`
+                  ? `${ops.freeze.active ? 'Active' : 'Upcoming'}: ${
+                      ops.freeze.window
+                    }`
                   : 'None'
               }
               tone={ops.freeze?.active ? 'danger' : undefined}
@@ -139,7 +156,11 @@ export const ReadinessTab = () => {
             <Row label="On-call" value={ops.onCall} />
             <Row
               label="Error rate"
-              value={{ up: '↑ rising', flat: '→ flat', down: '↓ falling' }[ops.errorTrend]}
+              value={
+                { up: '↑ rising', flat: '→ flat', down: '↓ falling' }[
+                  ops.errorTrend
+                ]
+              }
               tone={ops.errorTrend === 'up' ? 'warning' : 'success'}
             />
           </Section>
@@ -149,7 +170,9 @@ export const ReadinessTab = () => {
               <Row
                 key={s.role}
                 label={s.role}
-                value={s.approver ? `✓ ${s.approver} · ${s.approvedAt}` : 'Pending'}
+                value={
+                  s.approver ? `✓ ${s.approver} · ${s.approvedAt}` : 'Pending'
+                }
                 tone={s.approver ? 'success' : 'danger'}
               />
             ))}

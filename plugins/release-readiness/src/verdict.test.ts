@@ -26,11 +26,36 @@ describe('computeVerdict', () => {
   });
 
   it.each<[string, (d: ReleaseData) => void]>([
-    ['failed build', d => { d.pipeline.buildStatus = 'failed'; }],
-    ['open incident', d => { d.ops = { ...d.ops, openIncidents: 1 }; }],
-    ['open P1', d => { d.ops = { ...d.ops, openP1Bugs: 1 }; }],
-    ['active freeze', d => { d.ops = { ...d.ops, freeze: { active: true, window: 'x' } }; }],
-    ['missing sign-off', d => { d.signOffs = [{ role: 'QA' }]; }],
+    [
+      'failed build',
+      d => {
+        d.pipeline.buildStatus = 'failed';
+      },
+    ],
+    [
+      'open incident',
+      d => {
+        d.ops = { ...d.ops, openIncidents: 1 };
+      },
+    ],
+    [
+      'open P1',
+      d => {
+        d.ops = { ...d.ops, openP1Bugs: 1 };
+      },
+    ],
+    [
+      'active freeze',
+      d => {
+        d.ops = { ...d.ops, freeze: { active: true, window: 'x' } };
+      },
+    ],
+    [
+      'missing sign-off',
+      d => {
+        d.signOffs = [{ role: 'QA' }];
+      },
+    ],
   ])('is no-go on %s', (_, mutate) => {
     const d = ready();
     mutate(d);
@@ -40,7 +65,9 @@ describe('computeVerdict', () => {
 
 describe('getReleaseData', () => {
   it('is deterministic for unknown entities', () => {
-    expect(getReleaseData('new-service')).toEqual(getReleaseData('new-service'));
+    expect(getReleaseData('new-service')).toEqual(
+      getReleaseData('new-service'),
+    );
   });
 
   it('marks unknown entities as not ready', () => {

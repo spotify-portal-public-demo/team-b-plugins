@@ -88,7 +88,11 @@ export function getReleaseData(entityName: string): ReleaseData {
       { role: 'QA' },
       { role: 'Security' },
       r(2) === 0
-        ? { role: 'Product', approver: people[r(people.length)], approvedAt: 'Today' }
+        ? {
+            role: 'Product',
+            approver: people[r(people.length)],
+            approvedAt: 'Today',
+          }
         : { role: 'Product' },
     ],
   };
