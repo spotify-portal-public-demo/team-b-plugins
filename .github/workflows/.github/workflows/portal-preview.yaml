@@ -1,0 +1,25 @@
+name: Portal PR preview
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn portal-cli repo publish-preview --commit "${{ github.event.pull_request.head.sha }}"
+        env:
+          PORTAL_INSTANCE: https://example.spotifyportal.com
+          PORTAL_PUBLISH_TOKEN: ${{ secrets.PORTAL_CLI_PUBLISHING_TOKEN }}
