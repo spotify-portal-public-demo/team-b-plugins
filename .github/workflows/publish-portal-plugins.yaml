@@ -1,0 +1,30 @@
+name: Publish Portal plugins
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+      - run: corepack enable
+      - run: yarn install --immutable
+      # Run the checks required by your publishing workflow.
+      - run: yarn tsc:full
+      - run: yarn lint:all
+      - run: yarn test:all
+      - run: yarn portal-cli repo publish
+        env:
+          PORTAL_INSTANCE: https://kubecon.spotifyportal.com
+          PORTAL_PUBLISH_TOKEN: ${{ secrets.PORTAL_CLI_PUBLISHING_TOKEN }}
