@@ -1,0 +1,26 @@
+app:
+  title: Spotify Portal
+  baseUrl: http://localhost:3010
+
+organization:
+  name: My Company
+
+backend:
+  baseUrl: http://localhost:7017
+  listen:
+    port: 7017
+
+  # auth:
+  #   dangerouslyDisableDefaultAuthPolicy: true
+
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+
+permission:
+  enabled: true
