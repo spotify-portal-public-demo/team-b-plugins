@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   preview:
@@ -19,7 +20,49 @@ jobs:
           cache: yarn
       - run: corepack enable
       - run: yarn install --immutable
-      - run: yarn portal-cli repo publish-preview --commit "${{ github.event.pull_request.head.sha }}"
+      - name: Publish preview
+        run: |
+          set -o pipefail
+          yarn portal-cli repo publish-preview --commit "${{ github.event.pull_request.head.sha }}" 2>&1 | tee preview.log
         env:
           PORTAL_INSTANCE: https://kubecon.spotifyportal.com
           PORTAL_PUBLISH_TOKEN: ${{ secrets.PORTAL_CLI_PUBLISHING_TOKEN }}
+      - name: Comment preview link on PR
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MARKER='<!-- portal-preview -->'
+          url=$(grep -oE 'Preview ready: \S+' preview.log 2>/dev/null | head -1 | cut -d' ' -f3- || true)
+          plugins=$(grep -oE '^Plugins: .*' preview.log 2>/dev/null | head -1 | cut -d' ' -f2- || true)
+          expires=$(grep -oE '^Expires: .*' preview.log 2>/dev/null | head -1 | cut -d' ' -f2- || true)
+          if [ -n "$url" ]; then
+            body="$MARKER
+          ### 🚀 Portal preview ready
+
+          **[Open preview in Portal →]($url)**
+
+          | | |
+          |---|---|
+          | Commit | \`${SHA:0:7}\` |
+          | Plugins | ${plugins:-n/a} |
+          | Expires | ${expires:-n/a} |
+
+          [Build logs]($RUN_URL)"
+          else
+            body="$MARKER
+          ### ❌ Portal preview failed
+
+          Commit \`${SHA:0:7}\`. See the [build logs]($RUN_URL)."
+          fi
+          body=$(printf '%s\n' "$body" | sed 's/^          //')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh pr comment "$PR" --body "$body"
+          fi
