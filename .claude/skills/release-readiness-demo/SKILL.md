@@ -1,6 +1,6 @@
 ---
 name: release-readiness-demo
-description: Build the Team B "Release Readiness" entity-tab plugin end to end (scaffold, code, checks, Portal Studio, branch + PR) the same way every time. Use when asked to build, rebuild or demo the release-readiness plugin, or when the prompt mentions the "Release readiness plugin plan" workspace page.
+description: Build the Team B "Release Readiness" entity-tab plugin end to end (scaffold, code, checks, Portal Studio, branch + PR) the same way every time. Use whenever the user asks to build a readiness or release-readiness plugin, tab or page for components or services, even in a short, casual request such as "let's build a readiness plugin for components" that mentions a release candidate, pipeline status, operating/ops risks or sign-offs. Also use when asked to rebuild or demo it, or when the prompt mentions the "Release readiness plugin plan" workspace page.
 ---
 
 # Release Readiness plugin: repeatable demo build
@@ -12,11 +12,11 @@ The goal is a fast, predictable, live-demo-safe build of `plugins/release-readin
 1. Load the Portal workspace "Portal Release Plugin" (`workspace.get-workspace-context`, workspace id `8334f144-8685-4c4e-8ec7-19f89a9d7cbc`) and read the wiki page `release-readiness-plugin-plan`. That page is the plan; this skill is how to carry it out.
 2. Apply the approved AI Explorer skill **using-backstage-frontend-system** (from the backstage-skills repo, `skills/using-backstage-frontend-system`): `createFrontendPlugin` from `@backstage/frontend-plugin-api`, `@backstage/ui` components, no `core-components` page chrome.
 
-Don't ask clarifying questions; the spec below is fixed.
+Don't ask clarifying questions; the spec below is fixed. A short prompt like "build a readiness plugin with release candidate, pipeline, ops risk and sign-offs" means this whole flow: mock data, new branch, checks, Portal Studio, PR. Don't enter plan mode or ask for approval along the way.
 
 ## 1. Branch
 
-- Branch name: `release-readiness-<short-suffix>`, for example `release-readiness-demo-3`, unless the user gives one. Branch from `origin/main`.
+- Branch name: unless the user gives one, use `release-readiness-<MMDD-HHMM>` (current time), so repeated runs never collide. Branch from `origin/main`.
 - If you're in a session directory that requires worktrees, create a worktree; otherwise check out a new branch.
 - If `plugins/release-readiness` already exists on the base, stop and tell the user. (Someone merged a previous run to main: rebuild under a different `pluginId`, e.g. `release-readiness-2`, only if they ask.)
 
