@@ -10,10 +10,28 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      MARKER: '<!-- portal-preview -->'
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: 'Comment: building preview'
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          body="$MARKER
+          ⏳ **Building Portal preview…** for commit \`${SHA:0:7}\`. [Watch live logs]($RUN_URL)"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -1) || true
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null || true
+          else
+            gh pr comment "$PR" --body "$body" || true
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -29,13 +47,7 @@ jobs:
           PORTAL_PUBLISH_TOKEN: ${{ secrets.PORTAL_CLI_PUBLISHING_TOKEN }}
       - name: Comment preview link on PR
         if: always() && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          MARKER='<!-- portal-preview -->'
           url=$(grep -oE 'Preview ready: \S+' preview.log 2>/dev/null | head -1 | cut -d' ' -f3- || true)
           plugins=$(grep -oE '^Plugins: .*' preview.log 2>/dev/null | head -1 | cut -d' ' -f2- || true)
           expires=$(grep -oE '^Expires: .*' preview.log 2>/dev/null | head -1 | cut -d' ' -f2- || true)
